@@ -145,6 +145,23 @@ jobs:
 
           python3 dispatcher.py --cartella ./allegati/
 
+      - name: Notifica push "Dati aggiornati" (solo al mattino)
+        if: success()
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY || secrets.SUPABASE_KEY }}
+          VAPID_PUBLIC_KEY: BDY47SyPEAKCn0XbmaDxjhNHmSySTuFMia27-7VKg75T4svkuSGganf6sKiQRWz5vXBuYZQDSGkCcDwvELTjWR8
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+        run: |
+          # Installa le dipendenze solo se questo run ha importato qualcosa
+          if ! python3 -c "import json,sys; sys.exit(0 if json.load(open('esito_import.json')).get('ok') else 1)" 2>/dev/null; then
+            echo "Nessun import riuscito in questo run: niente notifica."
+            exit 0
+          fi
+          mkdir -p /tmp/push && (cd /tmp/push && npm init -y >/dev/null && npm install --silent web-push@3.6.7 @supabase/supabase-js@2.105.4)
+          NODE_PATH=/tmp/push/node_modules node scripts/notifica_push.js
+
       - name: Sposta file in processed/ dopo import
         if: success()
         env:
@@ -219,5 +236,5 @@ jobs:
         if: always()
         run: |
           rm -rf allegati/
-          rm -f drive_files_to_delete.json file_ignorati.json
+          rm -f drive_files_to_delete.json file_ignorati.json esito_import.json
           echo "Pulizia locale completata."

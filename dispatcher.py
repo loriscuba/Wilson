@@ -254,6 +254,7 @@ def main():
     # Processa
     ok = errori = skip = 0
     ignorati = []
+    ok_per_tipo = {}
     for f in files_ordinati:
         t = tipo_file(f)
         if t == 'sconosciuto':
@@ -264,6 +265,7 @@ def main():
         result = dispatch(f, client)
         if result:
             ok += 1
+            ok_per_tipo[t] = ok_per_tipo.get(t, 0) + 1
         else:
             errori += 1
 
@@ -274,6 +276,10 @@ def main():
     # così restano visibili in Inbox invece di sparire in silenzio.
     with open("file_ignorati.json", "w") as fh:
         json.dump(ignorati, fh)
+
+    # Esito per la notifica push "Dati aggiornati" (scripts/notifica_push.js)
+    with open("esito_import.json", "w") as fh:
+        json.dump({"ok": ok, "errori": errori, "skip": skip, "ok_per_tipo": ok_per_tipo}, fh)
 
 
 if __name__ == "__main__":
