@@ -1,8 +1,8 @@
 // ── Notifiche push "Dati aggiornati" ─────────────────────────────────────────
 // Registra il service worker (sw.js) e, su richiesta, iscrive questo
 // dispositivo alle notifiche. L'iscrizione va in Supabase (push_iscrizioni,
-// migration 014); il workflow wilson_sync.yml manda la notifica dopo il primo
-// import riuscito del mattino.
+// migration 014); il workflow wilson_sync.yml manda la notifica dopo ogni
+// import riuscito.
 // Su iPhone funziona solo con il cruscotto aggiunto alla schermata Home.
 
 let _wilsonSwReg = null;
@@ -53,7 +53,7 @@ async function _renderNotificheSection() {
     <p class="b-sec" style="margin-top:0">notifiche — dati aggiornati</p>
     <div class="b-panel" style="padding:1rem 1.25rem;display:flex;flex-direction:column;gap:10px">
       <div style="font-size:13px;color:var(--text2)">
-        Una notifica al giorno, al primo aggiornamento dei dati del mattino (entro le 14:00).
+        Una notifica a ogni aggiornamento dei dati (quando il sync importa file nuovi).
       </div>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         ${st.puo && !st.attivo ? `<button class="btn-nuova-stat" onclick="attivaNotifiche()">Attiva notifiche</button>` : ''}

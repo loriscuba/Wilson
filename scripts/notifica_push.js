@@ -1,10 +1,9 @@
 // Notifica push "Dati Wilson aggiornati" — lanciata da wilson_sync.yml
 // dopo il dispatcher.
 //
-// Parte solo se:
-//   - questo run ha importato almeno un file con esito ok (esito_import.json)
-//   - a Roma è mattina (dalle 5:00 alle 13:59)
-//   - oggi non è già partita (tabella push_notifiche_inviate)
+// Parte a ogni run che ha importato almeno un file con esito ok
+// (esito_import.json), a qualsiasi ora. L'ultimo invio del giorno resta
+// registrato in push_notifiche_inviate.
 // Non fa mai fallire il sync: ogni errore viene solo stampato nel log.
 //
 // Env: SUPABASE_URL, SUPABASE_SERVICE_KEY (service_role),
@@ -13,9 +12,6 @@
 const fs = require('fs');
 const webpush = require('web-push');
 const { createClient } = require('@supabase/supabase-js');
-
-const ORA_INIZIO = 5;   // compresa
-const ORA_FINE   = 14;  // esclusa
 
 const NOMI_TIPO = {
   ordine: ['ordine', 'ordini'], ddt: ['DDT', 'DDT'], tracking: ['tracking', 'tracking'],
@@ -52,10 +48,6 @@ async function main() {
   if (!esito.ok) { console.log('Nessun file importato con successo: niente notifica.'); return; }
 
   const now = oraRoma();
-  if (now.ora < ORA_INIZIO || now.ora >= ORA_FINE) {
-    console.log(`Ore ${now.hhmm} a Roma: fuori dalla finestra del mattino, niente notifica.`);
-    return;
-  }
 
   const { SUPABASE_URL, SUPABASE_SERVICE_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY } = process.env;
   if (!SUPABASE_SERVICE_KEY || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
@@ -65,11 +57,6 @@ async function main() {
 
   const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { persistSession: false } });
 
-  const { data: gia, error: errGia } = await sb.from('push_notifiche_inviate')
-    .select('giorno').eq('giorno', now.giorno).maybeSingle();
-  if (errGia) { console.log('⚠️  Lettura push_notifiche_inviate fallita:', errGia.message); return; }
-  if (gia) { console.log(`Notifica di oggi (${now.giorno}) già inviata.`); return; }
-
   const { data: subs, error: errSubs } = await sb.from('push_iscrizioni').select('endpoint, p256dh, auth');
   if (errSubs) { console.log('⚠️  Lettura push_iscrizioni fallita:', errSubs.message); return; }
   if (!subs?.length) { console.log('Nessun dispositivo iscritto alle notifiche.'); return; }
@@ -77,7 +64,7 @@ async function main() {
   const n = esito.ok;
   const body = `${riepilogo(esito.ok_per_tipo || {}) || `${n} file`} importati alle ${now.hhmm}` +
     (esito.errori ? ` (${esito.errori} con errori)` : '');
-  const payload = JSON.stringify({ title: 'Dati Wilson aggiornati', body, tag: `wilson-sync-${now.giorno}`, url: './' });
+  const payload = JSON.stringify({ title: 'Dati Wilson aggiornati', body, tag: `wilson-sync-${Date.now()}`, url: './' });
 
   webpush.setVapidDetails('https://github.com/loriscuba/Wilson', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
 
@@ -100,7 +87,9 @@ async function main() {
   }
 
   if (inviate) {
-    await sb.from('push_notifiche_inviate').insert({ giorno: now.giorno, testo: body, dispositivi: inviate });
+    await sb.from('push_notifiche_inviate').upsert(
+      { giorno: now.giorno, inviata_at: new Date().toISOString(), testo: body, dispositivi: inviate },
+      { onConflict: 'giorno' });
     console.log(`📲 Notifica inviata a ${inviate} dispositivo/i: ${body}`);
   } else {
     console.log('Nessuna notifica consegnata.');

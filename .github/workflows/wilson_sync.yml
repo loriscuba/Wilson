@@ -145,7 +145,7 @@ jobs:
 
           python3 dispatcher.py --cartella ./allegati/
 
-      - name: Notifica push "Dati aggiornati" (solo al mattino)
+      - name: Notifica push "Dati aggiornati"
         if: success()
         continue-on-error: true
         env:
