@@ -3,7 +3,7 @@
 //
 // Parte solo se:
 //   - questo run ha importato almeno un file con esito ok (esito_import.json)
-//   - a Roma è mattina (dalle 5:00 alle 12:59)
+//   - a Roma è mattina (dalle 5:00 alle 13:59)
 //   - oggi non è già partita (tabella push_notifiche_inviate)
 // Non fa mai fallire il sync: ogni errore viene solo stampato nel log.
 //
@@ -15,7 +15,7 @@ const webpush = require('web-push');
 const { createClient } = require('@supabase/supabase-js');
 
 const ORA_INIZIO = 5;   // compresa
-const ORA_FINE   = 13;  // esclusa
+const ORA_FINE   = 14;  // esclusa
 
 const NOMI_TIPO = {
   ordine: ['ordine', 'ordini'], ddt: ['DDT', 'DDT'], tracking: ['tracking', 'tracking'],
