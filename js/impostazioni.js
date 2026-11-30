@@ -95,6 +95,7 @@ async function _loadLookups() {
 }
 
 async function loadImpostazioni() {
+  if (typeof _renderNotificheSection === 'function') _renderNotificheSection();
   _renderTokenSection();
   _renderOltreMeseSection();
   loadGammaConfig();
