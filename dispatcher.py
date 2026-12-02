@@ -24,6 +24,7 @@ import re
 import glob
 import json
 import argparse
+from functools import lru_cache
 from supabase import create_client
 
 SUPABASE_URL = os.environ["SUPABASE_URL"]
@@ -63,6 +64,10 @@ def tipo_file(filename):
             return 'monitoraggio'
         if nome_norm.startswith('griglie_fl_listino') or 'listino' in nome_norm and 'griglie' in nome_norm:
             return 'listino'
+        # Nome non standard (es. "0000080781.pdf" allegato alle mail BRT
+        # "Avviso affidamento spedizione"): riconosci il DDT Fischer dal contenuto.
+        if _pdf_sembra_ddt(filename):
+            return 'ddt'
         return 'sconosciuto'
 
     # TXT: nome = solo cifre (numero consegna)
@@ -83,6 +88,22 @@ def tipo_file(filename):
         return 'sconosciuto'
 
     return 'sconosciuto'
+
+
+@lru_cache(maxsize=None)
+def _pdf_sembra_ddt(filepath):
+    """True se la prima pagina del PDF ha l'intestazione del DDT Fischer."""
+    if not os.path.isfile(filepath):
+        return False
+    try:
+        import pdfplumber
+        with pdfplumber.open(filepath) as pdf:
+            txt = (pdf.pages[0].extract_text() or '') if pdf.pages else ''
+    except Exception:
+        return False
+    return ('Documento di Trasporto' in txt
+            and re.search(r'Consegna:\s+\d{10}', txt) is not None
+            and re.search(r'DDT:\s+\w+', txt) is not None)
 
 
 # ============================================================
