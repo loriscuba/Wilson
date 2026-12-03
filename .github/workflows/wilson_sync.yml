@@ -11,6 +11,9 @@ on:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write   # serve per lanciare il workflow Shippeo Tracking
 
     steps:
       - name: Checkout repo
@@ -231,6 +234,33 @@ jobs:
 
           print(f"\nSpostati {len(files)} file in processed/.")
           EOF
+
+      # Il cron "*/15" di shippeo_tracking.yml su GitHub parte in realtà
+      # ogni 6-18 ore, quindi i DDT restavano "spedito" anche quando Shippeo
+      # li dava già consegnati. Questo workflow invece gira ogni 5 minuti
+      # (lanciato dall'Apps Script), quindi lo usiamo come orologio:
+      # lancia lo sync Shippeo subito se sono arrivati tracking/DDT nuovi,
+      # altrimenti se l'ultimo sync Shippeo è più vecchio di 60 minuti.
+      - name: Lancia sync Shippeo se serve
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          nuovi=$(python3 -c "import json; t=json.load(open('esito_import.json')).get('ok_per_tipo',{}); print(t.get('tracking',0)+t.get('ddt',0))" 2>/dev/null || echo 0)
+          ultimo=$(gh api "repos/$REPO/actions/workflows/shippeo_tracking.yml/runs?per_page=1" --jq '.workflow_runs[0].created_at // ""')
+          eta_min=9999
+          if [ -n "$ultimo" ]; then
+            eta_min=$(( ( $(date -u +%s) - $(date -u -d "$ultimo" +%s) ) / 60 ))
+          fi
+          echo "Tracking/DDT importati: $nuovi · ultimo sync Shippeo: ${ultimo:-mai} ($eta_min min fa)"
+          if [ "$nuovi" -gt 0 ] || [ "$eta_min" -ge 60 ]; then
+            gh workflow run shippeo_tracking.yml --repo "$REPO" --ref main
+            echo "Sync Shippeo lanciato."
+          else
+            echo "Sync Shippeo recente, niente da fare."
+          fi
 
       - name: Elimina file locali
         if: always()
