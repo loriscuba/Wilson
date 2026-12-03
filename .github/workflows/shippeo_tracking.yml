@@ -2,13 +2,19 @@ name: Wilson - Shippeo Tracking Sync
 
 on:
   schedule:
-    - cron: '*/15 * * * *'   # ogni 15 minuti
+    - cron: '*/15 * * * *'   # GitHub lo rispetta poco (di fatto ogni 6-18 ore): il ritmo vero lo dà wilson_sync.yml
   workflow_dispatch:
     inputs:
       args:
         description: 'Argomenti extra (es. --month, --month=2026-05, --force=2010668261)'
         required: false
         default: ''
+
+# Un solo sync Shippeo alla volta: se ne arriva un altro mentre uno gira,
+# resta in coda invece di lavorare in parallelo sugli stessi DDT.
+concurrency:
+  group: shippeo-sync
+  cancel-in-progress: false
 
 jobs:
   shippeo-sync:
