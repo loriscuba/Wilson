@@ -5,3 +5,6 @@ __pycache__/
 .env.local
 allegati/
 drive_files_to_delete.json
+
+# Segreti locali Claude Code / OpenRouter (vedi .envrc.openrouter.example)
+.envrc

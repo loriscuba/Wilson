@@ -1,0 +1,30 @@
+# Sviluppo locale con OpenRouter (gratis, Zero Data Retention)
+# ------------------------------------------------------------
+# Copia questo file come ".envrc" nella root del repo (".envrc" e' escluso da git), poi: direnv allow
+# Dentro la cartella "claude" usa OpenRouter; per tornare all'account Claude usa "claude-pro".
+# Le sessioni cloud di Claude Code non leggono .envrc: li' resta sempre Claude.
+#
+# Prima volta su ogni computer:
+#  1. openrouter.ai/settings/privacy -> attiva Zero Data Retention in modalita' "ZDR only"
+#     (anche per "All other models"): i prompt non vengono salvati ne' usati per l'addestramento.
+#  2. Chiave OpenRouter: Mac -> security add-generic-password -a "$USER" -s openrouter -w
+#     Linux -> secret-tool store --label=openrouter service openrouter
+#     (o file ~/.config/openrouter/key con chmod 600). Script "openrouter-key" in ~/.local/bin.
+#  3. direnv: brew install direnv / sudo apt install direnv, poi nel file della shell:
+#     eval "$(direnv hook zsh)"   (o bash)
+#
+# Unico modello gratuito con endpoint ZDR a dicembre 2026: z-ai/glm-5.3:free.
+# Se sparisce dalla lista ZDR (openrouter.ai/docs/guides/features/zdr) torna su "claude-pro".
+
+export CLAUDE_CONFIG_DIR="$HOME/.claude-free"          # login separato: l'account Claude non viene toccato
+export ANTHROPIC_BASE_URL="https://openrouter.ai/api"  # senza /v1
+export ANTHROPIC_AUTH_TOKEN="$(openrouter-key)"
+export ANTHROPIC_API_KEY=""
+export ANTHROPIC_DEFAULT_FABLE_MODEL="z-ai/glm-5.3:free"
+export ANTHROPIC_DEFAULT_OPUS_MODEL="z-ai/glm-5.3:free"
+export ANTHROPIC_DEFAULT_SONNET_MODEL="z-ai/glm-5.3:free"
+export ANTHROPIC_DEFAULT_HAIKU_MODEL="z-ai/glm-5.3:free"
+export CLAUDE_CODE_SUBAGENT_MODEL="z-ai/glm-5.3:free"
+
+# Token MCP Supabase del progetto (usato da .mcp.json)
+# export SUPABASE_ACCESS_TOKEN_2="sbp_..."
