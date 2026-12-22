@@ -25,13 +25,20 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
+      # Pubblica SOLO i file dell'app: il resto del repo (.claude/ con gli Excel,
+      # script Python, migrazioni, Apps Script) non deve finire sul sito.
+      - name: Componi il sito
+        run: |
+          mkdir _site
+          cp -r index.html index_prj.html env.js sw.js manifest.webmanifest css js icons _site/
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
