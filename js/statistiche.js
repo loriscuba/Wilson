@@ -464,12 +464,13 @@ async function _disegnaGrafico(tipo, params) {
         .filter(s => s > 0)
         .map(s => s % 1 === 0 ? s + '%' : s.toFixed(2) + '%')
         .join(' + ') || '—';
+      const artDesc = r.desc && r.desc !== r.cod ? ' — ' + _esc(r.desc) : '';
       const eur = n => '€ ' + n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       return `<tr>
         <td>${_fmtDataBreve(r.date)}</td>
         <td><button class="btn-ordini" onclick="apriOrdine('${_esc(r.ordine)}')">${_esc(r.ordine)}</button></td>
-        <td style="font-size:.85em">${_esc(r.nome)}</td>
-        <td style="color:var(--text2);font-size:.85em"><strong>${_esc(r.cod)}</strong>${r.desc && r.desc !== r.cod ? ' — ' + _esc(r.desc) : ''}</td>
+        <td style="font-size:.85em">${_esc(r.nome)}<div class="stat-art-mobile"><strong>${_esc(r.cod)}</strong>${artDesc}</div></td>
+        <td style="color:var(--text2);font-size:.85em"><strong>${_esc(r.cod)}</strong>${artDesc}</td>
         <td class="num-right" style="color:var(--text2)">${eur(r.listino)}</td>
         <td class="num-right">${sconti}</td>
         <td class="num-right"><strong>${eur(r.netto)}</strong></td>
